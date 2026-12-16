@@ -1,0 +1,22 @@
+{
+  "name": "ai-review-feedback-triage",
+  "version": "0.1.0",
+  "description": "Local CLI for reviewing AI code-review findings and tracking scoped, expiring dismissals.",
+  "type": "module",
+  "bin": {
+    "review-triage": "./cli.mjs"
+  },
+  "files": [
+    "cli.mjs",
+    "core.mjs",
+    "example-findings.json",
+    "README.md"
+  ],
+  "license": "UNLICENSED",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=26"
+  }
+}
