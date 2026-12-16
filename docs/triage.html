@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Review AI code findings locally, record scoped dismissals, and identify possible repeats.">
+<title>AI Review Feedback Triage</title>
+<style>
+:root{color-scheme:light;--ink:#172b3c;--muted:#526778;--line:#d7e1e8;--paper:#fff;--bg:#f2f6f8;--accent:#006b65;--soft:#e1f4ee;--danger:#a82c34}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:#142a3a;color:#fff;border-bottom:4px solid #3fae99}header .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:15px;padding-bottom:15px}
+.wrap{max-width:1080px;margin:auto;padding:0 24px}.brand{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:.01em}.mark{width:34px;height:34px;display:grid;place-items:center;background:#2b756e;border:1px solid #56b2a2;border-radius:9px;font:700 19px ui-monospace,monospace}
+header a{color:#e5f5f2}main{padding-top:32px!important;padding-bottom:56px!important}.eyebrow{color:var(--accent);font-weight:750;font-size:.78rem;letter-spacing:.13em;text-transform:uppercase}
+h1{font-size:clamp(2rem,4.5vw,3.2rem);line-height:1.12;letter-spacing:-.045em;margin:9px 0 10px}h2{font-size:1.25rem;margin:0 0 12px;letter-spacing:-.02em}p{margin:0 0 12px}.sub{color:var(--muted);max-width:760px;font-size:1.08rem}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:22px;margin-top:22px;box-shadow:0 2px 6px #142a3a09}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}button,.button{font:inherit;font-weight:650;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);padding:9px 14px;cursor:pointer;display:inline-block;text-decoration:none}
+button:hover,.button:hover{border-color:var(--accent);color:var(--accent)}button.primary,.button.primary{background:var(--accent);border-color:var(--accent);color:white}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #31a891;outline-offset:3px}
+input,select,textarea{font:inherit;color:var(--ink);border:1px solid #b8c9d5;border-radius:7px;background:#fff;padding:9px 11px;width:100%}textarea{min-height:120px;font-family:ui-monospace,Consolas,monospace;resize:vertical}label{font-weight:650;display:block;margin:10px 0 5px}.hint{font-size:.86rem;color:var(--muted)}details{margin-top:14px}summary{cursor:pointer;color:var(--accent);font-weight:650}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}.stat{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:15px 18px}.stat strong{display:block;font-size:1.8rem;line-height:1.25;letter-spacing:-.04em}.stat span{font-size:.86rem;color:var(--muted)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-6px 0 15px}.tabs button{border:0;border-radius:0;border-bottom:3px solid transparent;padding:10px 12px;background:transparent;color:var(--muted)}.tabs button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
+.item{padding:16px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.item:last-child{border:0;padding-bottom:2px}.row{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.item h3{margin:0;font-size:1rem}.path{font: .84rem/1.5 ui-monospace,Consolas,monospace;color:var(--muted);margin:4px 0}.tag{font-size:.75rem;font-weight:750;border-radius:20px;padding:4px 10px;display:inline-block;background:#e7edf2;color:#344b5d;white-space:nowrap}.tag.repeat{background:var(--soft);color:#005b50}.item p{margin:6px 0}.item button{font-size:.86rem;padding:6px 10px;flex-shrink:0}.empty{padding:18px 0;color:var(--muted)}
+#notice{margin-top:14px;min-height:1.5em;color:var(--accent);font-weight:600}#notice.error{color:var(--danger)}
+dialog{border:1px solid var(--line);border-radius:14px;padding:22px;width:min(460px,calc(100% - 30px));color:var(--ink)}dialog::backdrop{background:#142a3a88}dialog .actions{margin-top:18px;justify-content:flex-end}
+footer{color:var(--muted);font-size:.85rem;margin-top:24px}a{color:var(--accent)}[hidden]{display:none!important}
+@media(max-width:600px){.wrap{padding-left:16px;padding-right:16px}.panel{padding:16px}.stats{gap:6px}.stat{padding:11px 9px}.stat strong{font-size:1.4rem}.row{flex-wrap:wrap}header .wrap{align-items:flex-start;flex-direction:column;gap:5px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">✓</span> Review Triage</div><a href="https://github.com/anatkig/ai-review-feedback-triage">GitHub repository</a></div></header>
+<main class="wrap">
+<div class="eyebrow">Local code review tool</div>
+<h1>AI Review Feedback Triage</h1>
+<p class="sub">Review repeated AI findings, document dismissal reasons, and keep every finding visible for human review.</p>
+<section class="panel" aria-labelledby="import-title">
+<h2 id="import-title">Import findings</h2>
+<p class="hint">Choose a JSON file, paste findings, or explore the sample. Your data stays in this browser.</p>
+<div class="actions">
+<button class="primary" id="choose">Choose JSON file</button>
+<input id="file" type="file" accept=".json,application/json" hidden>
+<button id="sample">Load sample</button>
+<button id="export-report" disabled>Export report</button>
+</div>
+<details><summary>Paste JSON</summary>
+<label for="paste">Findings JSON</label><textarea id="paste" spellcheck="false" placeholder='{"findings":[{"ruleId":"example","path":"src/app.js","message":"Review this finding"}]}'></textarea>
+<div class="actions"><button id="load-paste">Load findings</button></div>
+</details>
+<div id="notice" role="status" aria-live="polite"></div>
+</section>
+<section class="stats" aria-label="Review summary">
+<div class="stat"><strong id="total">0</strong><span>Findings</span></div>
+<div class="stat"><strong id="repeats">0</strong><span>Possible repeats</span></div>
+<div class="stat"><strong id="active">0</strong><span>Active decisions</span></div>
+</section>
+<section class="panel">
+<div class="tabs" role="tablist" aria-label="Review views">
+<button id="tab-findings" role="tab" aria-selected="true" aria-controls="findings-view">Findings</button>
+<button id="tab-decisions" role="tab" aria-selected="false" aria-controls="decisions-view">Decision log</button>
+</div>
+<div id="findings-view" role="tabpanel" aria-labelledby="tab-findings"><div id="finding-list"></div></div>
+<div id="decisions-view" role="tabpanel" aria-labelledby="tab-decisions" hidden>
+<p class="hint">Decisions are stored on this device. Export a backup to move them to another browser.</p>
+<div class="actions"><button id="backup">Export backup</button><button id="restore">Import backup</button><input id="backup-file" type="file" accept=".json,application/json" hidden></div>
+<div id="decision-list"></div>
+</div>
+</section>
+<footer>Matches use the rule, path and message according to the selected scope. Expiry is inclusive in UTC. Browser storage is specific to this site.</footer>
+</main>
+<dialog id="dismiss-dialog">
+<form id="dismiss-form">
+<h2>Record a dismissal</h2><p class="hint" id="selected-finding"></p>
+<label for="scope">Scope</label><select id="scope"><option value="finding">Finding · rule, path and message</option><option value="file">File · rule and path</option><option value="rule">Rule · all paths</option></select>
+<label for="reason">Reason</label><textarea id="reason" maxlength="1000" required placeholder="Why is this finding dismissed?"></textarea>
+<label for="expires">Expires on (UTC)</label><input id="expires" type="date" required>
+<div class="actions"><button type="button" id="cancel-dismiss">Cancel</button><button class="primary" type="submit">Save decision</button></div>
+</form>
+</dialog>
+<dialog id="revoke-dialog">
+<form id="revoke-form"><h2>Revoke decision</h2><label for="revoke-reason">Reason</label><textarea id="revoke-reason" maxlength="1000" required></textarea>
+<div class="actions"><button type="button" id="cancel-revoke">Cancel</button><button class="primary" type="submit">Revoke</button></div></form>
+</dialog>
+<script>
+const $=id=>document.getElementById(id);
+const key='ai-review-feedback-triage:v1';
+const today=()=>new Date().toISOString().slice(0,10);
+const future=()=>new Date(Date.now()+30*86400000).toISOString().slice(0,10);
+const sample={findings:[
+ {ruleId:'unused-variable',path:'src/example.js',line:12,message:'Variable result is unused.'},
+ {ruleId:'missing-test',path:'src/example.js',line:24,message:'Add a test for the empty input case.'},
+ {ruleId:'unsafe-default',path:'src/config.js',line:8,message:'Review the default configuration.'}
+]};
+let state={version:1,events:[]}, rows=[], selected=null, revoking=null, storageOK=true;
+function insist(value,message){if(!value)throw Error(message)}
+function str(value,name,max){insist(typeof value==='string'&&value.trim()&&value.length<=max,'Invalid '+name);return value.trim()}
+function validDay(value){insist(typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value),'Invalid date');const d=new Date(value+'T00:00:00Z');insist(Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value,'Invalid date');return value}
+function finding(x){
+ insist(x&&typeof x==='object','Invalid finding');
+ const ruleId=str(x.ruleId,'ruleId',200),path=str(x.path,'path',1000).replaceAll('\\','/').replace(/^\.\/+/,'');
+ insist(!path.startsWith('/')&&!/^[a-z]:/i.test(path)&&!path.split('/').some(p=>!p||p==='.'||p==='..'),'Use a repository-relative path');
+ const message=str(x.message,'message',4000);
+ insist(x.line==null||(Number.isSafeInteger(x.line)&&x.line>0),'Invalid line');
+ return {ruleId,path,message,line:x.line??null};
+}
+function parseRows(x){const a=Array.isArray(x)?x:x?.findings;insist(Array.isArray(a)&&a.length<=10000,'Expected up to 10000 findings');return a.map(finding)}
+function fingerprint(r,scope){return JSON.stringify(scope==='rule'?[r.ruleId]:scope==='file'?[r.ruleId,r.path]:[r.ruleId,r.path,r.message.toLowerCase().replace(/\s+/g,' ')])}
+function validateState(s){
+ insist(s?.version===1&&Array.isArray(s.events)&&s.events.length<=10000,'Invalid backup');
+ const ids=new Set();
+ for(const e of s.events){
+  insist(e&&typeof e.id==='string'&&!ids.has(e.id)&&['dismissed','revoked'].includes(e.type),'Invalid decision event');ids.add(e.id);
+  str(e.reason,'reason',1000);
+  if(e.type==='dismissed'){insist(['finding','file','rule'].includes(e.scope),'Invalid scope');finding(e.finding);validDay(e.expires);insist(e.fingerprint===fingerprint(e.finding,e.scope),'Invalid fingerprint')}
+  else str(e.decisionId,'decision ID',100);
+ }
+ return s;
+}
+function notice(message,error=false){$('notice').textContent=message;$('notice').className=error?'error':''}
+function persist(next){insist(storageOK,'Browser storage is unavailable. Export a backup before closing.');localStorage.setItem(key,JSON.stringify(next));state=next}
+try{const saved=localStorage.getItem(key);if(saved)state=validateState(JSON.parse(saved))}catch(e){storageOK=false;notice('Stored decisions could not be read. Export or inspect browser storage before changing it.',true)}
+function active(){const revoked=new Set(state.events.filter(e=>e.type==='revoked').map(e=>e.decisionId));return state.events.filter(e=>e.type==='dismissed'&&!revoked.has(e.id)&&e.expires>=today())}
+function decisionIndex(){const map=new Map();for(const e of active())map.set(e.scope+':'+e.fingerprint,e);return map}
+function matched(r,index){for(const scope of ['finding','file','rule']){const e=index.get(scope+':'+fingerprint(r,scope));if(e)return e}return null}
+function el(tag,content,cls){const n=document.createElement(tag);if(content!=null)n.textContent=content;if(cls)n.className=cls;return n}
+function report(){const index=decisionIndex();const results=rows.map((r,i)=>{const e=matched(r,index);return {index:i+1,...r,status:e?'possible-repeat':'new',decision:e?{id:e.id,scope:e.scope,reason:e.reason,expires:e.expires}:null}});return {generated:new Date().toISOString(),total:results.length,possibleRepeats:results.filter(r=>r.decision).length,findings:results}}
+function render(){
+ const rep=report();$('total').textContent=rep.total;$('repeats').textContent=rep.possibleRepeats;$('active').textContent=active().length;$('export-report').disabled=!rows.length;
+ const list=$('finding-list');list.replaceChildren();
+ if(!rows.length)list.append(el('div','Import a JSON file or load the sample to begin.','empty'));
+ for(const r of rep.findings){
+  const item=el('article',null,'item'),line=el('div',null,'row'),heading=el('div');
+  heading.append(el('h3',r.ruleId),el('div',r.path+(r.line?':'+r.line:''),'path'));
+  line.append(heading,el('span',r.decision?'Possible repeat':'New','tag'+(r.decision?' repeat':'')));
+  item.append(line,el('p',r.message));
+  if(r.decision)item.append(el('p','Previous decision · '+r.decision.reason+' · expires '+r.decision.expires,'hint'));
+  const b=el('button','Record dismissal');b.disabled=!storageOK;b.onclick=()=>{selected=rows[r.index-1];$('selected-finding').textContent=selected.ruleId+' · '+selected.path;$('scope').value='finding';$('reason').value='';$('expires').value=future();$('expires').min=today();$('dismiss-dialog').showModal()};item.append(b);list.append(item);
+ }
+ const log=$('decision-list');log.replaceChildren();const revoked=new Set(state.events.filter(e=>e.type==='revoked').map(e=>e.decisionId));
+ if(!state.events.length)log.append(el('div','No decisions recorded yet.','empty'));
+ for(const e of [...state.events].reverse()){
+  const item=el('article',null,'item');
+  if(e.type==='revoked'){item.append(el('h3','Revoked decision'),el('p',e.reason,'hint'));log.append(item);continue}
+  const row=el('div',null,'row'),title=el('div');title.append(el('h3',e.finding.ruleId),el('div',e.finding.path,'path'));
+  const status=revoked.has(e.id)?'Revoked':e.expires<today()?'Expired':'Active';
+  row.append(title,el('span',status,'tag'+(status==='Active'?' repeat':'')));item.append(row,el('p',e.reason),el('p',e.scope+' scope · expires '+e.expires,'hint'));
+  if(status==='Active'){const b=el('button','Revoke');b.disabled=!storageOK;b.onclick=()=>{revoking=e.id;$('revoke-reason').value='';$('revoke-dialog').showModal()};item.append(b)}log.append(item);
+ }
+}
+function loadRows(data){rows=parseRows(data);render();notice('Loaded '+rows.length+' findings.')}
+async function readFile(file){insist(file&&file.size<=10*1024*1024,'File exceeds 10 MiB');return JSON.parse(await file.text())}
+function save(name,data){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function guard(fn){return async(...args)=>{try{await fn(...args)}catch(e){notice(e.message,true)}}}
+$('choose').onclick=()=>$('file').click();
+$('file').onchange=guard(async()=>{const f=$('file').files[0];if(f)loadRows(await readFile(f));$('file').value=''});
+$('sample').onclick=guard(()=>loadRows(sample));
+$('load-paste').onclick=guard(()=>loadRows(JSON.parse($('paste').value)));
+$('export-report').onclick=guard(()=>save('review-report.json',report()));
+$('backup').onclick=guard(()=>save('review-triage-backup.json',state));
+$('restore').onclick=()=>$('backup-file').click();
+$('backup-file').onchange=guard(async()=>{const f=$('backup-file').files[0];if(!f)return;const incoming=validateState(await readFile(f));if(state.events.length&&!confirm('Replace this browser’s decision log with the imported backup?'))return;persist(incoming);render();notice('Backup imported.');$('backup-file').value=''});
+$('dismiss-form').onsubmit=guard(e=>{e.preventDefault();const expires=validDay($('expires').value);insist(expires>=today(),'Expiry must be today or later');const scope=$('scope').value,reason=str($('reason').value,'reason',1000);const event={id:crypto.randomUUID(),type:'dismissed',at:new Date().toISOString(),scope,reason,expires,finding:selected,fingerprint:fingerprint(selected,scope)};persist({...state,events:[...state.events,event]});$('dismiss-dialog').close();render();notice('Decision saved.')});
+$('revoke-form').onsubmit=guard(e=>{e.preventDefault();const reason=str($('revoke-reason').value,'reason',1000);persist({...state,events:[...state.events,{id:crypto.randomUUID(),type:'revoked',decisionId:revoking,at:new Date().toISOString(),reason}]});$('revoke-dialog').close();render();notice('Decision revoked.')});
+$('cancel-dismiss').onclick=()=>$('dismiss-dialog').close();$('cancel-revoke').onclick=()=>$('revoke-dialog').close();
+function tab(decisions){$('tab-findings').setAttribute('aria-selected',String(!decisions));$('tab-decisions').setAttribute('aria-selected',String(decisions));$('findings-view').hidden=decisions;$('decisions-view').hidden=!decisions}
+$('tab-findings').onclick=()=>tab(false);$('tab-decisions').onclick=()=>tab(true);render();
+</script>
+</body>
+</html>
