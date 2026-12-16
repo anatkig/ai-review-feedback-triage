@@ -1,0 +1,16 @@
+{
+  "findings": [
+    {
+      "ruleId": "unused-variable",
+      "path": "src/example.js",
+      "line": 12,
+      "message": "Variable result is unused."
+    },
+    {
+      "ruleId": "missing-test",
+      "path": "src/example.js",
+      "line": 24,
+      "message": "Add a test for the empty input case."
+    }
+  ]
+}
